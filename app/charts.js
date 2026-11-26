@@ -1,0 +1,268 @@
+// charts.js — small canvas chart primitives, written for this site.
+// No library: every chart below is drawn with the 2D canvas API so the
+// first load stays tiny and every pixel is ours.
+
+const INK = "#1a2332";
+const MUTED = "#5c6675";
+const GRID = "#e3ddd2";
+const RED = "#c73e2e";
+const NAVY = "#1f3a5f";
+const TEAL = "#2a7f6f";
+const GOLD = "#b98a2f";
+const LIGHT_RED = "#e8a49b";
+const LIGHT_NAVY = "#7d94b5";
+
+function setup(canvas, heightCss) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = heightCss;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.round(h * dpr);
+  canvas.style.height = h + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  return { ctx, w, h };
+}
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / p;
+  const m = n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 6 ? 6 : n <= 8 ? 8 : 10;
+  return m * p;
+}
+
+function drawAxes(ctx, box, yMin, yMax, yLabel) {
+  ctx.strokeStyle = GRID;
+  ctx.fillStyle = MUTED;
+  ctx.lineWidth = 1;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const v = yMin + ((yMax - yMin) * i) / steps;
+    const y = box.y + box.h - (box.h * i) / steps;
+    ctx.beginPath();
+    ctx.moveTo(box.x, y);
+    ctx.lineTo(box.x + box.w, y);
+    ctx.stroke();
+    ctx.fillText(yLabel(v), box.x - 8, y);
+  }
+}
+
+// Vertical bars with value labels on top. Handles negative values with a
+// zero baseline drawn through the chart.
+export function barChart(canvas, rows, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 260);
+  const padL = 46, padR = 10, padT = 22, padB = 26;
+  const box = { x: padL, y: padT, w: w - padL - padR, h: h - padT - padB };
+  const vals = rows.map((r) => r.value);
+  const hi = Math.max(...vals);
+  const lo = Math.min(0, ...vals);
+  const yMax = niceMax(hi * 1.05);
+  const yMin = lo < 0 ? -niceMax(Math.abs(lo) * 1.05) : 0;
+  drawAxes(ctx, box, yMin, yMax, (v) => opts.yfmt(v));
+  const yOf = (v) => box.y + box.h - ((v - yMin) / (yMax - yMin)) * box.h;
+  // zero baseline, slightly stronger than the gridlines
+  ctx.strokeStyle = "#c9c2b4";
+  ctx.beginPath();
+  ctx.moveTo(box.x, yOf(0));
+  ctx.lineTo(box.x + box.w, yOf(0));
+  ctx.stroke();
+  const slot = box.w / rows.length;
+  const bw = Math.min(34, slot * 0.62);
+  rows.forEach((r, i) => {
+    const x = box.x + slot * i + (slot - bw) / 2;
+    const top = yOf(Math.max(0, r.value));
+    const bottom = yOf(Math.min(0, r.value));
+    ctx.fillStyle = r.color || (r.value < 0 ? RED : NAVY);
+    ctx.beginPath();
+    ctx.roundRect(x, top, bw, Math.max(1, bottom - top), [3, 3, 3, 3]);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.textAlign = "center";
+    ctx.font = "600 11px system-ui, sans-serif";
+    if (r.value >= 0) {
+      ctx.textBaseline = "bottom";
+      ctx.fillText(opts.vfmt(r.value), x + bw / 2, top - 4);
+    } else {
+      ctx.textBaseline = "top";
+      ctx.fillText(opts.vfmt(r.value), x + bw / 2, bottom + 4);
+    }
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillStyle = MUTED;
+    ctx.textBaseline = "top";
+    ctx.fillText(r.label, x + bw / 2, box.y + box.h + 6);
+  });
+}
+
+// Line chart with dots and an area fill.
+export function lineChart(canvas, rows, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 260);
+  const padL = 46, padR = 14, padT = 22, padB = 26;
+  const box = { x: padL, y: padT, w: w - padL - padR, h: h - padT - padB };
+  const vals = rows.map((r) => r.value);
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const span = hi - lo || 1;
+  // Tight, all-positive series (e.g. population 124–127m) get a zoomed axis
+  // so the trend is visible; anything touching zero starts at zero.
+  let max, min;
+  if (lo >= 0 && span / hi < 0.2) {
+    max = hi + span * 0.25;
+    min = lo - span * 0.25;
+  } else {
+    max = hi + span * 0.12;
+    min = Math.min(0, lo - span * 0.12);
+  }
+  const yOf = (v) => box.y + box.h - ((v - min) / (max - min)) * box.h;
+  const xOf = (i) => box.x + (box.w * i) / (rows.length - 1);
+  ctx.strokeStyle = GRID;
+  ctx.fillStyle = MUTED;
+  ctx.lineWidth = 1;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const v = min + ((max - min) * i) / 4;
+    const y = yOf(v);
+    ctx.beginPath();
+    ctx.moveTo(box.x, y);
+    ctx.lineTo(box.x + box.w, y);
+    ctx.stroke();
+    ctx.fillText(opts.yfmt(v), box.x - 8, y);
+  }
+  // area
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), yOf(rows[0].value));
+  rows.forEach((r, i) => ctx.lineTo(xOf(i), yOf(r.value)));
+  ctx.lineTo(xOf(rows.length - 1), box.y + box.h);
+  ctx.lineTo(xOf(0), box.y + box.h);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(31,58,95,0.08)";
+  ctx.fill();
+  // line
+  ctx.beginPath();
+  rows.forEach((r, i) => (i === 0 ? ctx.moveTo(xOf(i), yOf(r.value)) : ctx.lineTo(xOf(i), yOf(r.value))));
+  ctx.strokeStyle = opts.color || NAVY;
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  // dots + labels (edge labels align inward so none clips off-canvas)
+  rows.forEach((r, i) => {
+    ctx.beginPath();
+    ctx.arc(xOf(i), yOf(r.value), 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.strokeStyle = opts.color || NAVY;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.textAlign = i === 0 ? "left" : i === rows.length - 1 ? "right" : "center";
+    ctx.textBaseline = "bottom";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.fillText(opts.vfmt(r.value), xOf(i), yOf(r.value) - 8);
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillStyle = MUTED;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(r.label, xOf(i), box.y + box.h + 6);
+  });
+}
+
+// Donut with centre total and a legend drawn beside it in HTML.
+export function donutChart(canvas, slices, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 240);
+  const cx = w / 2, cy = h / 2;
+  const r = Math.min(w, h) / 2 - 14;
+  const inner = r * 0.62;
+  let a = -Math.PI / 2;
+  slices.forEach((s) => {
+    const sweep = (s.share / 100) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, a, a + sweep);
+    ctx.closePath();
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    a += sweep;
+  });
+  ctx.beginPath();
+  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+  ctx.fillStyle = "#fffdf8";
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "700 22px Georgia, serif";
+  ctx.fillText(opts.center, cx, cy - 8);
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillStyle = MUTED;
+  ctx.fillText(opts.centerSub, cx, cy + 14);
+}
+
+// Population pyramid: male bars left, female right, centre labels.
+export function pyramidChart(canvas, groups, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 420);
+  const padT = 8, padB = 22, mid = w / 2;
+  const rowH = (h - padT - padB) / groups.length;
+  const max = Math.max(...groups.map((g) => Math.max(g.male, g.female)));
+  ctx.font = "600 11px system-ui, sans-serif";
+  groups.forEach((g, i) => {
+    const y = padT + i * rowH + 2;
+    const bh = rowH - 4;
+    const mw = ((mid - 34) * g.male) / max;
+    const fw = ((mid - 34) * g.female) / max;
+    ctx.fillStyle = NAVY;
+    ctx.fillRect(mid - 30 - mw, y, mw, bh);
+    ctx.fillStyle = RED;
+    ctx.fillRect(mid + 30, y, fw, bh);
+    ctx.fillStyle = MUTED;
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(g.group, mid, y + bh / 2);
+    // Value labels sit INSIDE the bars (white) so the widest bars never
+    // push them off the canvas edge.
+    ctx.fillStyle = "#fff";
+    ctx.font = "600 10.5px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText((g.male / 1000).toFixed(1) + "m", mid - 34, y + bh / 2);
+    ctx.textAlign = "left";
+    ctx.fillText((g.female / 1000).toFixed(1) + "m", mid + 34, y + bh / 2);
+  });
+  ctx.fillStyle = MUTED;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText("Male", mid - (mid - 34) / 2, h - 16);
+  ctx.fillText("Female", mid + (mid - 34) / 2, h - 16);
+}
+
+// Horizontal bars for rankings.
+export function hbarChart(canvas, rows, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 300);
+  const padL = 92, padR = 56, padT = 6, padB = 6;
+  const box = { x: padL, y: padT, w: w - padL - padR, h: h - padT - padB };
+  const max = Math.max(...rows.map((r) => r.value));
+  const rowH = box.h / rows.length;
+  rows.forEach((r, i) => {
+    const y = box.y + i * rowH + 4;
+    const bh = rowH - 8;
+    const bw = (box.w * r.value) / max;
+    ctx.fillStyle = MUTED;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(r.label, box.x - 8, y + bh / 2);
+    ctx.fillStyle = r.color || NAVY;
+    ctx.beginPath();
+    ctx.roundRect(box.x, y, Math.max(2, bw), bh, [0, 3, 3, 0]);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.textAlign = "left";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.fillText(opts.vfmt(r.value), box.x + bw + 6, y + bh / 2);
+  });
+}
+
+export { INK, MUTED, RED, NAVY, TEAL, GOLD, LIGHT_RED, LIGHT_NAVY };
