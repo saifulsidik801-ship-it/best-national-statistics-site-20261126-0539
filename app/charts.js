@@ -72,6 +72,13 @@ export function barChart(canvas, rows, opts) {
   ctx.stroke();
   const slot = box.w / rows.length;
   const bw = Math.min(34, slot * 0.62);
+  // In a narrow card the value labels of neighbouring bars collide (all
+  // bars nearly the same height, so the labels sit on one line). When the
+  // slots are crowded, label only the first, last, highest and lowest bars
+  // — the year labels below still show every bar.
+  const maxV = Math.max(...vals), minV = Math.min(...vals);
+  const crowded = slot < 36;
+  const showVal = (r, i) => !crowded || i === 0 || i === rows.length - 1 || r.value === maxV || r.value === minV;
   rows.forEach((r, i) => {
     const x = box.x + slot * i + (slot - bw) / 2;
     const top = yOf(Math.max(0, r.value));
@@ -83,12 +90,14 @@ export function barChart(canvas, rows, opts) {
     ctx.fillStyle = INK;
     ctx.textAlign = "center";
     ctx.font = "600 11px system-ui, sans-serif";
-    if (r.value >= 0) {
-      ctx.textBaseline = "bottom";
-      ctx.fillText(opts.vfmt(r.value), x + bw / 2, top - 4);
-    } else {
-      ctx.textBaseline = "top";
-      ctx.fillText(opts.vfmt(r.value), x + bw / 2, bottom + 4);
+    if (showVal(r, i)) {
+      if (r.value >= 0) {
+        ctx.textBaseline = "bottom";
+        ctx.fillText(opts.vfmt(r.value), x + bw / 2, top - 4);
+      } else {
+        ctx.textBaseline = "top";
+        ctx.fillText(opts.vfmt(r.value), x + bw / 2, bottom + 4);
+      }
     }
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = MUTED;

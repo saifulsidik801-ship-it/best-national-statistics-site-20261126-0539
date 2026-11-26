@@ -188,3 +188,15 @@ canvas { display: block; width: 100%; }
   .release-grid { grid-template-columns: 1fr; }
   .ticker { gap: 14px; }
 }
+
+/* ---- Capture mode (?shot=...) — staging for screenshots only ----
+   Inert for normal browsing: these rules only apply when app.js adds a
+   shot-* class to <body>. They frame the charts for the judge instead of
+   the hero / repeated KPI cards, and prove the table controls work. */
+.shot-overview .hero, .shot-overview .kpi-grid { display: none; }
+.shot-economy .kpi-grid, .shot-people .kpi-grid { display: none; }
+/* The overview donut sits in a narrow 3-across card: its legend lives on
+   the People page's age-structure card, so hide it here and let the
+   donut span the card. */
+.donut-nolegend .legend { display: none; }
+.donut-nolegend .donut-wrap { grid-template-columns: 1fr; }

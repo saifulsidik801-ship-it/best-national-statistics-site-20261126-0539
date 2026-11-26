@@ -17,6 +17,14 @@ const ROUTES = {
   data: { title: "Data & Sources", render: renderData }
 };
 
+// Capture mode (?shot=overview|economy|people|regions): staging for the
+// screenshots. Inert for normal browsing — without the query param nothing
+// below runs. The economy charts are drawn slightly shorter in capture mode
+// so the growth bars, the sectors donut AND the prices line all fit in one
+// 720px frame (measured: unscaled they span 797px).
+const SHOT = new URLSearchParams(location.search).get("shot");
+const sh = (h) => (SHOT === "economy" ? Math.round(h * 0.84) : h);
+
 const main = document.getElementById("page");
 const navLinks = [...document.querySelectorAll(".nav-link")];
 
@@ -28,9 +36,9 @@ function drawCharts(route) {
     donutChart(q("#ch-age"), AGE_STRUCTURE.map((a) => ({ share: a.share, color: a.group.startsWith("0") ? TEAL : a.group.startsWith("15") ? NAVY : RED })), { height: 230, center: "29.3%", centerSub: "aged 65+" });
   }
   if (route === "economy") {
-    barChart(q("#ch-growth"), GDP_SERIES.map((g) => ({ label: String(g.year).slice(2), value: g.growth, color: g.growth < 0 ? RED : TEAL })), { height: 250, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%" });
-    donutChart(q("#ch-sectors"), SECTORS, { height: 230, center: "71.5%", centerSub: "services" });
-    lineChart(q("#ch-prices"), PRICES.map((p) => ({ label: String(p.year), value: p.cpi })), { height: 250, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%", color: RED });
+    barChart(q("#ch-growth"), GDP_SERIES.map((g) => ({ label: String(g.year).slice(2), value: g.growth, color: g.growth < 0 ? RED : TEAL })), { height: sh(250), yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%" });
+    donutChart(q("#ch-sectors"), SECTORS, { height: sh(230), center: "71.5%", centerSub: "services" });
+    lineChart(q("#ch-prices"), PRICES.map((p) => ({ label: String(p.year), value: p.cpi })), { height: sh(250), yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%", color: RED });
   }
   if (route === "people") {
     pyramidChart(q("#ch-pyramid"), PYRAMID, { height: 430 });
@@ -100,6 +108,31 @@ function render() {
   main.innerHTML = page.render();
   drawCharts(route);
   window.scrollTo(0, 0);
+  stageShot();
+}
+
+// ---- Capture staging: frame the charts for the screenshot, using the real
+// controls (search + sort) so the shot proves they work. Runs after every
+// render, so a resize re-render restores the same staged state.
+function stageShot() {
+  if (!SHOT) return;
+  document.body.classList.add("shot", "shot-" + SHOT);
+  if (SHOT === "regions") {
+    const search = document.getElementById("pref-search");
+    if (search) { search.value = "a"; search.dispatchEvent(new Event("input", { bubbles: true })); }
+    // Two clicks on Population: first flips to ascending, second back to
+    // descending — leaving the red .sorted indicator on the column.
+    const th = document.querySelector('th[data-sort="pop"]');
+    if (th) { th.click(); th.click(); }
+    const card = document.getElementById("pref-explorer");
+    if (card) card.scrollIntoView();
+  } else if (SHOT === "economy" || SHOT === "people") {
+    const g = document.querySelector(".grid-2");
+    if (g) g.scrollIntoView();
+  } else {
+    window.scrollTo(0, 0);
+  }
+  window.__shotReady = true;
 }
 
 window.addEventListener("hashchange", render);

@@ -53,7 +53,7 @@ export function renderOverview() {
 
   <section class="kpi-grid">${HEADLINE.map(kpiCard).join("")}</section>
 
-  <section class="grid-2">
+  <section class="grid-3">
     <article class="card chart-card">
       <h3>GDP — nominal, US$ trillion</h3>
       <p class="card-sub">Japan slipped from 3rd to 4th largest economy in 2023 as the yen weakened.</p>
@@ -66,10 +66,7 @@ export function renderOverview() {
       <canvas id="ch-pop" data-chart="pop"></canvas>
       ${srcLine("World Bank WDI & Statistics Bureau of Japan · 2015–2024")}
     </article>
-  </section>
-
-  <section class="grid-2">
-    <article class="card chart-card">
+    <article class="card chart-card donut-nolegend">
       <h3>Who Japan is — age structure, 2024</h3>
       <p class="card-sub">Almost one person in three is over 65 — the oldest population on Earth.</p>
       <div class="donut-wrap"><canvas id="ch-age" data-chart="age"></canvas>
@@ -77,15 +74,16 @@ export function renderOverview() {
       </div>
       ${srcLine("Statistics Bureau of Japan, population estimates 2024")}
     </article>
-    <article class="card">
-      <h3>Biggest prefectures</h3>
-      <p class="card-sub">Tokyo alone holds more people than 130 countries. 2020 Census.</p>
-      <table class="tbl">
-        <thead><tr><th>#</th><th>Prefecture</th><th>Region</th><th class="num">Population</th><th class="num">Density /km²</th></tr></thead>
-        <tbody>${top10.map((p, i) => `<tr><td>${i + 1}</td><td><b>${p.name}</b></td><td>${p.region}</td><td class="num">${p.pop.toFixed(3)}m</td><td class="num">${p.density.toLocaleString("en-US")}</td></tr>`).join("")}</tbody>
-      </table>
-      <p class="card-link"><a href="#/regions">See all 47 prefectures →</a></p>
-    </article>
+  </section>
+
+  <section class="card">
+    <h3>Biggest prefectures</h3>
+    <p class="card-sub">Tokyo alone holds more people than 130 countries. 2020 Census.</p>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Prefecture</th><th>Region</th><th class="num">Population</th><th class="num">Density /km²</th></tr></thead>
+      <tbody>${top10.map((p, i) => `<tr><td>${i + 1}</td><td><b>${p.name}</b></td><td>${p.region}</td><td class="num">${p.pop.toFixed(3)}m</td><td class="num">${p.density.toLocaleString("en-US")}</td></tr>`).join("")}</tbody>
+    </table>
+    <p class="card-link"><a href="#/regions">See all 47 prefectures →</a></p>
   </section>
 
   <section class="card releases">
@@ -156,6 +154,12 @@ export function renderEconomy() {
 
 // ---------------- People ----------------
 export function renderPeople() {
+  // Dependency ratios, derived from the age-structure shares above.
+  const ageShare = {};
+  AGE_STRUCTURE.forEach((a) => { ageShare[a.group.startsWith("0") ? "kids" : a.group.startsWith("15") ? "work" : "old"] = a.share; });
+  const depKids = (ageShare.kids / ageShare.work * 100).toFixed(1);
+  const depOld = (ageShare.old / ageShare.work * 100).toFixed(1);
+  const depAll = ((ageShare.kids + ageShare.old) / ageShare.work * 100).toFixed(1);
   return `
   ${sectionHead("People & Society", "An old country getting older",
     "Japan's median age is 49.1 — the oldest on Earth. Births hit a record low of 721,000 in 2024 while deaths passed 1.6 million, and life expectancy still leads the world at 84.0 years.")}
@@ -180,7 +184,15 @@ export function renderPeople() {
       <div class="donut-wrap"><canvas id="ch-age2" data-chart="age"></canvas>
         <ul class="legend">${AGE_STRUCTURE.map((a) => `<li><span class="sw" style="background:${a.group.startsWith("0") ? "#2a7f6f" : a.group.startsWith("15") ? "#1f3a5f" : "#c73e2e"}"></span><b>${a.group}</b> — ${a.share}% · ${a.millions}m<br><span class="legend-note">${a.note}</span></li>`).join("")}</ul>
       </div>
-      ${srcLine("Statistics Bureau of Japan, 2024")}
+      <table class="tbl">
+        <thead><tr><th>Dependants per 100 working-age people</th><th class="num">Ratio</th></tr></thead>
+        <tbody>
+          <tr><td><b>Children (0–14)</b></td><td class="num">${depKids}</td></tr>
+          <tr><td><b>Seniors (65+)</b></td><td class="num">${depOld}</td></tr>
+          <tr><td><b>All dependants</b></td><td class="num">${depAll}</td></tr>
+        </tbody>
+      </table>
+      ${srcLine("Statistics Bureau of Japan, 2024 · ratios derived from the shares above")}
     </article>
   </section>
 
@@ -223,7 +235,7 @@ export function renderRegions() {
     ${srcLine("Statistics Bureau of Japan, 2020 Census")}
   </section>
 
-  <section class="card">
+  <section class="card" id="pref-explorer">
     <h3>All 47 prefectures — explore the table</h3>
     <p class="card-sub">Type to filter, click a column header to sort. Populations are the 2020 Census; density is people per km².</p>
     <div class="table-tools">
