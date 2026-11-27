@@ -158,6 +158,14 @@ export function lineChart(canvas, rows, opts) {
   ctx.lineJoin = "round";
   ctx.stroke();
   // dots + labels (edge labels align inward so none clips off-canvas)
+  // In a narrow card the value labels of neighbouring points collide (a
+  // tight series like population 124–127m puts them all on one line).
+  // When the slots are crowded, label only the first, last, highest and
+  // lowest points — the axis labels below still show every year.
+  const slotW = rows.length > 1 ? box.w / (rows.length - 1) : box.w;
+  const crowdedLine = slotW < 48;
+  const maxV = Math.max(...vals), minV = Math.min(...vals);
+  const showLineVal = (r, i) => !crowdedLine || i === 0 || i === rows.length - 1 || r.value === maxV || r.value === minV;
   rows.forEach((r, i) => {
     ctx.beginPath();
     ctx.arc(xOf(i), yOf(r.value), 3.5, 0, Math.PI * 2);
@@ -166,11 +174,13 @@ export function lineChart(canvas, rows, opts) {
     ctx.strokeStyle = opts.color || NAVY;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.textAlign = i === 0 ? "left" : i === rows.length - 1 ? "right" : "center";
-    ctx.textBaseline = "bottom";
-    ctx.font = "600 11px system-ui, sans-serif";
-    ctx.fillText(opts.vfmt(r.value), xOf(i), yOf(r.value) - 8);
+    if (showLineVal(r, i)) {
+      ctx.fillStyle = INK;
+      ctx.textAlign = i === 0 ? "left" : i === rows.length - 1 ? "right" : "center";
+      ctx.textBaseline = "bottom";
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.fillText(opts.vfmt(r.value), xOf(i), yOf(r.value) - 8);
+    }
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = MUTED;
     ctx.textAlign = "center";
@@ -250,7 +260,7 @@ export function pyramidChart(canvas, groups, opts) {
 // Horizontal bars for rankings.
 export function hbarChart(canvas, rows, opts) {
   const { ctx, w, h } = setup(canvas, opts.height || 300);
-  const padL = 92, padR = 56, padT = 6, padB = 6;
+  const padL = opts.padL || 92, padR = 56, padT = 6, padB = 6;
   const box = { x: padL, y: padT, w: w - padL - padR, h: h - padT - padB };
   const max = Math.max(...rows.map((r) => r.value));
   const rowH = box.h / rows.length;
@@ -274,15 +284,18 @@ export function hbarChart(canvas, rows, opts) {
   });
 }
 
-// Compare tool: two prefectures, three metrics, two bars per metric.
+// Compare tool: two prefectures, four metrics, two bars per metric.
 // Linear scale, honest and dramatic — when one side is 100x the other its
 // bar is a sliver, and the value label next to it carries the truth.
+// The fourth metric, share of Japan's people, comes in as opts.shareA /
+// opts.shareB (percent of all 47 prefectures' 2020 Census population).
 export function versusBars(canvas, a, b, opts) {
   const { ctx, w, h } = setup(canvas, opts.height || 228);
   const groups = [
     { label: "Population", av: a.pop, bv: b.pop, fmt: (v) => v.toFixed(3) + "m" },
     { label: "Density — people / km²", av: a.density, bv: b.density, fmt: (v) => v.toLocaleString("en-US") },
-    { label: "Land area — km² (derived)", av: opts.areaA, bv: opts.areaB, fmt: (v) => Math.round(v).toLocaleString("en-US") }
+    { label: "Land area — km² (derived)", av: opts.areaA, bv: opts.areaB, fmt: (v) => Math.round(v).toLocaleString("en-US") },
+    { label: "Share of Japan's people", av: opts.shareA, bv: opts.shareB, fmt: (v) => v.toFixed(2) + "%" }
   ];
   const padL = 14, padR = 14, padT = 6;
   const boxW = w - padL - padR;
@@ -334,6 +347,72 @@ export function versusBars(canvas, a, b, opts) {
     lab(g.bv, wB, yB);
     ctx.font = "600 12px system-ui, sans-serif";
   });
+}
+
+// Japan at a glance — a schematic dot map of all 47 prefectures.
+// Each dot sits at its prefecture's capital (positions from data.js,
+// derived from real latitude/longitude, so relative placement is true);
+// dot size is population, colour is density. No coastlines are drawn:
+// a schematic dot map cannot look "wrong" the way a hand-drawn coastline
+// can, and the page says plainly that it is schematic. The legend and the
+// densest/sparsest notes live in HTML beside the canvas.
+export function japanMap(canvas, prefectures, positions, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 440);
+  // View window in map units: x -4..86, y 6..98 — uniform scale, centred.
+  const s = Math.min(w / 90, h / 92);
+  const ox = (w - 90 * s) / 2, oy = (h - 92 * s) / 2;
+  const X = (u) => ox + (u + 4) * s;
+  const Y = (v) => oy + (v - 6) * s;
+  // Faint lat/long grid, every 10 units.
+  ctx.strokeStyle = "#ece6da";
+  ctx.lineWidth = 1;
+  for (let u = 0; u <= 90; u += 10) {
+    ctx.beginPath(); ctx.moveTo(X(u - 4), Y(6)); ctx.lineTo(X(u - 4), Y(98)); ctx.stroke();
+  }
+  for (let v = 10; v <= 90; v += 10) {
+    ctx.beginPath(); ctx.moveTo(X(-4), Y(v)); ctx.lineTo(X(86), Y(v)); ctx.stroke();
+  }
+  const tierColor = (d) => d >= 3000 ? RED : d >= 1000 ? NAVY : d >= 300 ? TEAL : "#8fa3bd";
+  // Only five labels: the Kanto cluster (Tokyo, Kanagawa, Chiba, Saitama)
+  // and Kansai (Osaka, Hyogo, Nara, Kyoto) pack dots ~1 unit apart, so
+  // labelling every big city would stack text on text.
+  const labelled = new Set(["Tokyo", "Hokkaido", "Okinawa", "Aichi", "Fukuoka"]);
+  prefectures.forEach((p) => {
+    const pos = positions[p.name];
+    if (!pos) return;
+    const r = 2.5 + Math.sqrt(p.pop) * 1.6;
+    ctx.beginPath();
+    ctx.arc(X(pos[0]), Y(pos[1]), r, 0, Math.PI * 2);
+    ctx.fillStyle = tierColor(p.density);
+    ctx.fill();
+    ctx.strokeStyle = "#fffdf8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (labelled.has(p.name)) {
+      ctx.fillStyle = INK;
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const lx = X(pos[0]) + r + 5;
+      const ly = Y(pos[1]);
+      // Hokkaido's label goes left (it sits at the map's right edge).
+      if (p.name === "Hokkaido") {
+        ctx.textAlign = "right";
+        ctx.fillText(p.name, X(pos[0]) - r - 5, ly);
+      } else {
+        ctx.fillText(p.name, lx, ly);
+      }
+    }
+  });
+  // Island names, light caps, placed clear of the dots.
+  ctx.fillStyle = MUTED;
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("H O K K A I D O", X(62), Y(7));
+  ctx.fillText("H O N S H U", X(46), Y(52));
+  ctx.fillText("S H I K O K U", X(36), Y(82));
+  ctx.fillText("K Y U S H U", X(30), Y(88));
 }
 
 export { INK, MUTED, RED, NAVY, TEAL, GOLD, LIGHT_RED, LIGHT_NAVY };

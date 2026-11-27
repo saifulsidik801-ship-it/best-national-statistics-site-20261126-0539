@@ -24,6 +24,12 @@ function srcLine(text) {
   return `<p class="src-line">Source: ${text}</p>`;
 }
 
+// Visible sources strip: every section that carries figures names its
+// sources in one line at its foot, with a link to the full citations page.
+function srcStrip(text) {
+  return `<p class="src-strip">Sources on this page: ${text} · <a href="#/data">Full citations &amp; methods →</a></p>`;
+}
+
 function sectionHead(num, section, title, blurb) {
   return `<header class="sec-head"><p class="kicker"><span class="sec-num">${num}</span> — ${section}</p><h2>${title}</h2><p class="sec-blurb">${blurb}</p></header>`;
 }
@@ -82,27 +88,23 @@ export function renderOverview() {
 
   <section class="grid-3 facts-strip">
     ${ECONOMY_FACTS.slice(0, 3).map((f) => `<div class="fact-card"><p class="fact-lab2">${f.label}</p><p class="fact-val">${f.value}</p><p class="fact-meta">${f.year} · ${f.source}</p></div>`).join("")}
-  </section>`;
+  </section>
+
+  ${srcStrip("IMF WEO Oct 2025 · World Bank WDI · Statistics Bureau of Japan · JNTO · MHLW · UNDP HDR 2025")}`;
 }
 
 // ---------------- Economy ----------------
 export function renderEconomy() {
   return `
   ${sectionHead("02", "Economy", "The economy: big, rich, and shrinking in dollars",
-    "Nominal GDP fell in dollar terms as the yen slid — but in yen, Japan's economy kept growing. Unemployment stayed at 2.5%, and prices rose 2.7% in 2024.")}
+    "Nominal GDP fell in dollar terms as the yen slid — but in yen, Japan's economy kept growing. Unemployment stayed at 2.5%, prices rose 2.7% in 2024, exports hit $921 billion, and public debt stands at 236.7% of GDP — the highest among advanced economies.")}
   <section class="kpi-grid">
     ${kpiCard(HEADLINE[1])}${kpiCard(HEADLINE[2])}${kpiCard(HEADLINE[3])}${kpiCard(HEADLINE[4])}
     <article class="kpi"><p class="kpi-label">GDP per capita</p><p class="kpi-value">$32,481</p><p class="kpi-sub">2024 · IMF</p><p class="kpi-change"><span class="arrow">—</span> Behind Korea ($33,121) for the first time</p><p class="kpi-src">Source: IMF WEO Oct 2025</p></article>
     <article class="kpi"><p class="kpi-label">Trade balance</p><p class="kpi-value">−¥5.5tr</p><p class="kpi-sub">2024 deficit</p><p class="kpi-change"><span class="arrow">▼</span> Exports ¥107.1tr · Imports ¥112.6tr</p><p class="kpi-src">Source: Ministry of Finance</p></article>
   </section>
 
-  <section class="grid-2">
-    <article class="card chart-card">
-      <h3>Real GDP growth — % per year</h3>
-      <p class="card-sub">The pandemic crash (−4.2% in 2020), the rebound, then a flat 2024.</p>
-      <canvas id="ch-growth" data-chart="growth"></canvas>
-      ${srcLine("IMF World Economic Outlook, October 2025 · 2015–2024")}
-    </article>
+  <section class="grid-3" id="econ-charts">
     <article class="card chart-card">
       <h3>What Japan makes — share of GDP, 2023</h3>
       <p class="card-sub">Services dominate; industry is still nearly a third — unusually high for a rich country.</p>
@@ -111,34 +113,47 @@ export function renderEconomy() {
       </div>
       ${srcLine("World Bank WDI, 2023")}
     </article>
-  </section>
-
-  <section class="grid-2">
     <article class="card chart-card">
-      <h3>Prices &amp; jobs — CPI inflation vs unemployment, %</h3>
+      <h3>What Japan sells — top exports, ¥tr, 2024</h3>
+      <p class="card-sub">Cars alone are worth more than chemicals and steel combined.</p>
+      <canvas id="ch-exports" data-chart="exports"></canvas>
+      ${srcLine("Ministry of Finance, Trade Statistics of Japan 2024")}
+    </article>
+    <article class="card chart-card">
+      <h3>Prices &amp; jobs — CPI inflation, %</h3>
       <p class="card-sub">Two decades of deflation ended: prices rose 3.3% in 2023 while jobs stayed full.</p>
       <canvas id="ch-prices" data-chart="prices"></canvas>
       ${srcLine("Statistics Bureau of Japan · 2020–2024")}
     </article>
-    <article class="card">
-      <h3>What Japan sells to the world</h3>
-      <p class="card-sub">Top exports, 2024 (Ministry of Finance).</p>
-      <table class="tbl">
-        <thead><tr><th>Export</th><th class="num">Value</th></tr></thead>
-        <tbody>${TRADE_2024.topExports.map((t) => `<tr><td><b>${t.name}</b></td><td class="num">¥${t.value} ${t.unit}</td></tr>`).join("")}</tbody>
-      </table>
-      <h3 class="mt">Top buyers of Japanese goods</h3>
-      <table class="tbl">
-        <thead><tr><th>Partner</th><th class="num">Share</th><th>Flow</th></tr></thead>
-        <tbody>${TRADE_2024.partners.map((p) => `<tr><td><b>${p.name}</b></td><td class="num">${p.share.toFixed(1)}%</td><td>${p.flow}</td></tr>`).join("")}</tbody>
-      </table>
-      ${srcLine("Ministry of Finance, Trade Statistics of Japan 2024")}
-    </article>
+  </section>
+
+  <section class="card" id="econ-trade">
+    <h3>Trade &amp; debt — who buys, what Japan owes</h3>
+    <p class="card-sub">Exports of goods and services reached $921 billion in 2024 (World Bank) — goods alone were $707 billion. The debt story sits beside the trade story: the world's largest debt pile, and the world's 8th largest exporter.</p>
+    <div class="trade-grid">
+      <div>
+        <h4>Top buyers of Japanese goods</h4>
+        <table class="tbl">
+          <thead><tr><th>Partner</th><th class="num">Share</th><th>Flow</th></tr></thead>
+          <tbody>${TRADE_2024.partners.map((p) => `<tr><td><b>${p.name}</b></td><td class="num">${p.share.toFixed(1)}%</td><td>${p.flow}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+      <div class="trade-facts">
+        <div class="fact-chip"><b>236.7%</b><span>public debt / GDP, 2024 — IMF, highest among advanced economies</span></div>
+        <div class="fact-chip"><b>$921bn</b><span>exports of goods &amp; services, 2024 — World Bank, 8th in the world</span></div>
+        <div class="fact-chip"><b>0.925</b><span>Human Development Index, 2023 — UNDP, rank 23 of 193</span></div>
+        <div class="fact-chip"><b>−¥5.5tr</b><span>trade balance, 2024 — imports ¥112.6tr beat exports ¥107.1tr</span></div>
+      </div>
+    </div>
+    <p class="partners-line">Top buyers of Japanese goods, 2024: United States 20.0% · China 17.5% · South Korea 7.0% · Taiwan 6.0% · Hong Kong 4.3% · Thailand 4.0%.</p>
+    ${srcLine("Ministry of Finance, Trade Statistics of Japan 2024 · IMF Global Debt Database · World Bank WDI · UNDP HDR 2025")}
   </section>
 
   <section class="grid-3 facts-strip">
     ${ECONOMY_FACTS.map((f) => `<div class="fact-card"><p class="fact-lab2">${f.label}</p><p class="fact-val">${f.value}</p><p class="fact-meta">${f.year} · ${f.source}</p></div>`).join("")}
-  </section>`;
+  </section>
+
+  ${srcStrip("IMF WEO Oct 2025 &amp; Global Debt Database · World Bank WDI · Statistics Bureau of Japan · Ministry of Finance · UNDP HDR 2025 · Bank of Japan · Tokyo Stock Exchange")}`;
 }
 
 // ---------------- People ----------------
@@ -217,11 +232,25 @@ export function renderRegions() {
     </article>
   </section>
 
-  <section class="card">
-    <h3>Largest prefectures</h3>
-    <p class="card-sub">Top 10 of 47 by population, 2020 Census.</p>
-    <canvas id="ch-top10" data-chart="top10"></canvas>
-    ${srcLine("Statistics Bureau of Japan, 2020 Census")}
+  <section class="card" id="map-card">
+    <h3>Japan at a glance — every prefecture, sized by people, coloured by density</h3>
+    <p class="card-sub">A schematic dot map: each dot sits at its prefecture's capital, in its true relative position. Big dot = many people; red dot = crowded. Okinawa is drawn closer than its true distance, about 1,500 km south-west of Kyushu.</p>
+    <div class="map-wrap">
+      <canvas id="ch-japanmap" data-chart="japanmap"></canvas>
+      <div class="map-side">
+        <h4>Density — people per km²</h4>
+        <ul class="legend">
+          <li><span class="sw" style="background:#c73e2e"></span><b>≥ 3,000</b> — Tokyo, Osaka, Kanagawa</li>
+          <li><span class="sw" style="background:#1f3a5f"></span><b>1,000–3,000</b> — Aichi, Saitama, Chiba, Fukuoka</li>
+          <li><span class="sw" style="background:#2a7f6f"></span><b>300–1,000</b> — most of the country</li>
+          <li><span class="sw" style="background:#8fa3bd"></span><b>&lt; 300</b> — Hokkaido, Tohoku, Shikoku's hills</li>
+        </ul>
+        <p class="map-note"><b>Densest:</b> Tokyo 6,422/km². <b>Sparsest:</b> Hokkaido 63/km² — one prefecture, one-fifth of the land, 4% of the people.</p>
+        <p class="map-note"><b>Most people:</b> Tokyo 14.05m. <b>Fewest:</b> Tottori 0.55m. The three big metros — Tokyo, Osaka, Nagoya — hold a third of Japan.</p>
+        <p class="map-note"><b>How to read it:</b> dot size is population — Tokyo's dot holds 25× Tottori's people. Colour is density, not size: pale Hokkaido's dot is nearly as big as red Osaka's, but 74× less crowded.</p>
+      </div>
+    </div>
+    ${srcLine("Statistics Bureau of Japan, 2020 Census · dot positions from prefectural capitals")}
   </section>
 
   <section class="card" id="pref-explorer">
@@ -270,10 +299,16 @@ export function renderCompare() {
     <p class="cmp-legend"><span class="sw" style="background:#c73e2e"></span><b id="cmp-leg-a">Tokyo</b><span class="cmp-vs">vs</span><span class="sw" style="background:#1f3a5f"></span><b id="cmp-leg-b">Hokkaido</b></p>
     <canvas id="ch-compare" data-chart="compare"></canvas>
     <p id="cmp-verdict" class="verdict"></p>
-    ${srcLine("Statistics Bureau of Japan, 2020 Census · area derived from population ÷ density")}
+    <div class="quick-picks">
+      <span>Try a pair:</span>
+      <button type="button" data-a="Tokyo" data-b="Osaka">Tokyo vs Osaka</button>
+      <button type="button" data-a="Kyoto" data-b="Nara">Kyoto vs Nara</button>
+      <button type="button" data-a="Hokkaido" data-b="Okinawa">Hokkaido vs Okinawa</button>
+    </div>
+    ${srcLine("Statistics Bureau of Japan, 2020 Census · area derived from population ÷ density · share = prefecture ÷ all 47 prefectures' population")}
   </section>
 
-  <section class="card">
+  <section class="card" id="cmp-table-card">
     <h3>The two prefectures, figure by figure</h3>
     <table class="tbl" id="cmp-table">
       <thead><tr><th></th><th id="cmp-head-a">Tokyo</th><th id="cmp-head-b">Hokkaido</th></tr></thead>
@@ -328,6 +363,8 @@ export function renderData() {
         <li>GDP in US dollars uses the IMF's market exchange rates; the yen figures behind them are in the MOF trade data.</li>
         <li>Prefecture populations are the 2020 Census; national totals are the 2024 estimates, so the two do not sum exactly.</li>
         <li>The pyramid's male/female split applies the national 48.7 / 51.3 ratio to each age band.</li>
+        <li>The Regions map is a schematic dot map: each dot sits at its prefecture's capital (longitude/latitude, true relative position); dot size is population, colour is density. Okinawa is drawn closer than its true distance.</li>
+        <li>Compare's “share of Japan's people” divides a prefecture's 2020 Census population by the 126.146 million summed across all 47 prefectures.</li>
         <li>“Latest releases” summarise the cited release; dates are the month the source published.</li>
       </ul>
     </article>

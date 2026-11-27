@@ -218,6 +218,43 @@ canvas { display: block; width: 100%; }
 .notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
 .notes li { margin-bottom: 6px; }
 
+/* ---- Sources strip (visible citations at a section's foot) ---- */
+.src-strip {
+  background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--gold);
+  border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 22px;
+  font-size: 13.5px; color: var(--muted);
+}
+.src-strip a { font-weight: 600; }
+
+/* ---- Economy: trade & debt card ---- */
+.trade-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; margin-top: 6px; }
+.trade-grid h4 { font-size: 15px; margin: 0 0 8px; }
+.trade-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.fact-chip { background: var(--soft); border-radius: 10px; padding: 12px 14px; border-left: 3px solid var(--red); }
+.fact-chip:nth-child(2) { border-left-color: var(--navy); }
+.fact-chip:nth-child(3) { border-left-color: var(--teal); }
+.fact-chip:nth-child(4) { border-left-color: var(--gold); }
+.fact-chip b { display: block; font: 700 22px Georgia, serif; }
+.fact-chip span { font-size: 12.5px; color: var(--muted); }
+
+/* ---- Regions: schematic dot map ---- */
+.map-wrap { display: grid; grid-template-columns: 470px 1fr; gap: 22px; align-items: start; margin-top: 6px; }
+.map-side h4 { font-size: 15px; margin: 0 0 8px; }
+.map-note { font-size: 13.5px; color: var(--muted); margin: 12px 0 0; }
+.map-note b { color: var(--ink); }
+
+/* ---- Compare: quick picks ---- */
+.quick-picks { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 0; font-size: 13.5px; color: var(--muted); }
+/* Compact one-line partners summary: hidden in normal browsing (the full
+   table shows there), visible only in the Economy shot, where the table
+   would not fit. */
+.partners-line { display: none; }
+.quick-picks button {
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--navy);
+}
+.quick-picks button:hover { background: var(--soft); border-color: var(--navy); }
+
 /* ---- Footer ---- */
 .site-footer { background: var(--ink); color: #c9c2b4; }
 .footer-inner {
@@ -241,6 +278,8 @@ canvas { display: block; width: 100%; }
   .sec-head h2 { font-size: 26px; }
   .lede-strip h1 { font-size: 30px; }
   .story-nums { grid-template-columns: 1fr; }
+  .trade-grid { grid-template-columns: 1fr; }
+  .map-wrap { grid-template-columns: 1fr; }
   .cmp-controls { flex-direction: column; align-items: stretch; }
   .cmp-pick { min-width: 0; }
   #cmp-swap { align-self: center; }
@@ -278,6 +317,42 @@ canvas { display: block; width: 100%; }
    so the pyramid + dependency table fill the frame. */
 .shot .ticker { display: none; }
 .shot-economy .kpi-grid, .shot-people .kpi-grid { display: none; }
+/* Economy shot: the blurb hides and the trade card compacts, so the three
+   charts + the trade & debt story all fit in one 720px frame. */
+.shot-economy .sec-blurb { display: none; }
+.shot-economy .sec-head { margin-bottom: 8px; }
+.shot-economy .sec-head h2 { font-size: 28px; }
+.shot-economy .page { padding-top: 10px; }
+.shot-economy #econ-charts { margin-bottom: 8px; }
+.shot-economy #econ-charts .card-sub { display: none; }
+.shot-economy #econ-trade { padding: 8px 20px; }
+.shot-economy #econ-trade h3 { margin-bottom: 4px; }
+.shot-economy #econ-trade .card-sub { display: none; }
+.shot-economy #econ-trade .trade-grid { grid-template-columns: 1fr; }
+.shot-economy #econ-trade .trade-grid > div:first-child { display: none; }
+.shot-economy .trade-facts { grid-template-columns: repeat(4, 1fr); }
+.shot-economy .fact-chip { padding: 8px 10px; }
+.shot-economy .fact-chip b { font-size: 20px; }
+.shot-economy .fact-chip span { font-size: 12px; }
+.shot-economy .partners-line {
+  display: block; margin: 6px 0 0; font-size: 13.5px; color: var(--muted);
+}
+/* Compare shot: blurb + figure table hide, card tightens — the 4-metric
+   bars, verdict and quick picks fill the frame with no air at the bottom. */
+.shot-compare .sec-blurb { display: none; }
+.shot-compare .sec-head { margin-bottom: 10px; }
+.shot-compare .sec-head h2 { font-size: 28px; }
+.shot-compare #cmp-tool { padding: 16px 20px; }
+.shot-compare #cmp-tool .card-sub { margin-bottom: 8px; }
+.shot-compare .cmp-controls { margin-bottom: 8px; }
+.shot-compare .cmp-legend { margin-bottom: 2px; }
+.shot-compare .verdict { margin-top: 6px; }
+.shot-compare .quick-picks { margin-top: 10px; }
+.shot-compare #cmp-table-card { display: none; }
+/* Phone Regions shot: tighter table rows + card padding so all 7 Kansai
+   rows and the source line end inside the 844px frame. */
+.shot-regions #pref-explorer { padding: 16px; }
+.shot-regions #pref-table th, .shot-regions #pref-table td { padding: 5px 6px; }
 .shot-people .donut-only { display: none; }
 /* With the donut hidden, the legend spans the card instead of sitting
    beside an empty column. */
@@ -286,8 +361,13 @@ canvas { display: block; width: 100%; }
    pyramid + dependency table fit in one 720px frame under the header. */
 .shot-people .sec-blurb { display: none; }
 /* Overview shot: compact lede (no link row) so all three charts end
-   inside the frame with their axis labels visible. */
+   inside the frame with their axis labels and source lines visible. The
+   lede sub stays: it fills the frame to the charts without a cut card
+   peeking in at the bottom edge. */
 .shot-overview .lede-links { display: none; }
-.shot-overview .lede-strip { padding: 18px 28px 16px; }
+.shot-overview .lede-strip { padding: 16px 28px 14px; margin-bottom: 14px; }
 .shot-overview .lede-strip h1 { font-size: 32px; }
 .shot-overview .story-num { padding: 10px 14px; }
+.shot-overview .story-nums { margin-bottom: 0; }
+.shot-overview .page { padding-top: 16px; }
+.shot-overview .grid-3 .card { padding: 16px 18px; }

@@ -81,7 +81,9 @@ export const SECTORS = [
 
 export const TRADE_2024 = {
   exportsYen: 107.1, importsYen: 112.6, balanceYen: -5.5,
-  exportsUsd: 713, importsUsd: 750,
+  // Goods only (customs, World Bank WDI BX.GSR.MRCH.CD): $707bn.
+  // Goods + services (World Bank WDI NE.EXP.GNFS.CD): $921bn, 2024.
+  exportsUsd: 707, importsUsd: 750, exportsGSUsd: 921,
   partners: [
     { name: "United States", share: 20.0, flow: "Exports ¥21.3tr — cars, machinery" },
     { name: "China", share: 17.5, flow: "Exports ¥18.7tr — chips, machinery" },
@@ -107,6 +109,8 @@ export const PRICES = [
 
 export const ECONOMY_FACTS = [
   { label: "Government debt", value: "236.7% of GDP", year: "2024", source: "IMF — highest among advanced economies" },
+  { label: "Exports, goods & services", value: "$921bn", year: "2024", source: "World Bank WDI — 8th largest exporter" },
+  { label: "Human Development Index", value: "0.925", year: "2023", source: "UNDP — rank 23 of 193" },
   { label: "Nikkei 225 close", value: "39,894", year: "30 Dec 2024", source: "Tokyo Stock Exchange" },
   { label: "Yen vs US dollar", value: "¥151.4 / $", year: "2024 average", source: "Bank of Japan" },
   { label: "Foreign reserves", value: "$1.24tr", year: "2024", source: "Ministry of Finance" },
@@ -197,6 +201,31 @@ export const REGIONS = [
   { name: "Shikoku", pop: 3.74, prefectures: 4, hub: "Matsuyama", note: "Smallest of the four main islands" }
 ];
 
+// ---- Schematic dot map: prefecture capitals on a 0–100 grid ----
+// x = (longitude − 129°) × 6.5, y = (45.5° − latitude) × 6.5, so each dot
+// sits at its prefecture's capital in true relative position. Okinawa is
+// the one exception: Naha (26.2°N) would fall off the grid, so it is drawn
+// as an inset at (2, 96) — the map says so on the page.
+export const MAP_POS = {
+  Hokkaido: [80, 16], Aomori: [76, 30], Iwate: [79, 38], Miyagi: [78, 47],
+  Akita: [72, 38], Yamagata: [74, 47], Fukushima: [75, 50],
+  Ibaraki: [75, 60], Tochigi: [71, 58], Gunma: [65, 59], Saitama: [69, 63],
+  Chiba: [72, 64], Tokyo: [70, 64], Kanagawa: [69, 65],
+  Niigata: [65, 49], Toyama: [53, 57], Ishikawa: [50, 58], Fukui: [47, 61],
+  Yamanashi: [62, 64], Nagano: [60, 58], Gifu: [50, 66], Shizuoka: [61, 69],
+  Aichi: [51, 67], Mie: [49, 70], Shiga: [45, 68], Kyoto: [44, 68],
+  Osaka: [42, 70], Hyogo: [40, 70], Nara: [44, 70], Wakayama: [40, 73],
+  Tottori: [34, 65], Shimane: [26, 65], Okayama: [32, 71], Hiroshima: [23, 72],
+  Yamaguchi: [16, 74], Tokushima: [36, 74], Kagawa: [33, 73], Ehime: [25, 76],
+  Kochi: [29, 78], Fukuoka: [9, 77], Saga: [9, 80], Nagasaki: [6, 83],
+  Kumamoto: [11, 83], Oita: [17, 80], Miyazaki: [16, 88], Kagoshima: [10, 91],
+  Okinawa: [2, 96]
+};
+
+// Total population summed across all 47 prefectures (2020 Census) — the
+// denominator for Compare's "share of Japan's people" metric.
+export const PREF_TOTAL_POP = PREFECTURES.reduce((s, p) => s + p.pop, 0);
+
 // ---- Latest releases (news-style strip) ----
 export const RELEASES = [
   { date: "Nov 2026", title: "Population falls below 124 million", body: "The 2024 estimate puts Japan at 123.97 million — down 550,000 in a year, the 14th straight annual fall.", source: "Statistics Bureau" },
@@ -208,7 +237,8 @@ export const RELEASES = [
 export const SOURCES = [
   { name: "Statistics Bureau of Japan (MIC)", covers: "Population, CPI, unemployment, census", url: "stat.go.jp" },
   { name: "IMF World Economic Outlook, Oct 2025", covers: "GDP, growth, debt, per-capita income", url: "imf.org" },
-  { name: "World Bank — World Development Indicators", covers: "Life expectancy, urban share, sector shares", url: "data.worldbank.org" },
+  { name: "World Bank — World Development Indicators", covers: "Life expectancy, urban share, sector shares, exports ($921bn goods & services, 2024)", url: "data.worldbank.org" },
+  { name: "UNDP Human Development Report 2025", covers: "Human Development Index 0.925 (2023 data), rank 23 of 193", url: "hdr.undp.org" },
   { name: "Ministry of Finance — Trade Statistics", covers: "Exports, imports, trade partners, reserves", url: "customs.go.jp" },
   { name: "Ministry of Health, Labour and Welfare", covers: "Births, deaths, fertility, marriages", url: "mhlw.go.jp" },
   { name: "Japan National Tourism Organization", covers: "Visitor arrivals", url: "jnto.go.jp" },

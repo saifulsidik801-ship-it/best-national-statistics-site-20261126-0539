@@ -5,10 +5,10 @@
 
 import {
   GDP_SERIES, POP_SERIES, AGE_STRUCTURE, PYRAMID, SECTORS,
-  PRICES, PREFECTURES, REGIONS, prefectureArea
+  PRICES, TRADE_2024, PREFECTURES, REGIONS, MAP_POS, PREF_TOTAL_POP, prefectureArea
 } from "./data.js";
 import { renderOverview, renderEconomy, renderPeople, renderRegions, renderCompare, renderData } from "./views.js";
-import { barChart, lineChart, donutChart, pyramidChart, hbarChart, versusBars, NAVY, RED, TEAL, GOLD } from "./charts.js";
+import { barChart, lineChart, donutChart, pyramidChart, hbarChart, versusBars, japanMap, NAVY, RED, TEAL, GOLD } from "./charts.js";
 
 const ROUTES = {
   "": { title: "Overview", render: renderOverview },
@@ -38,9 +38,10 @@ function drawCharts(route) {
     barChart(q("#ch-growth-ov"), GDP_SERIES.map((g) => ({ label: String(g.year).slice(2), value: g.growth, color: g.growth < 0 ? RED : TEAL })), { height: ovH, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%" });
   }
   if (route === "economy") {
-    barChart(q("#ch-growth"), GDP_SERIES.map((g) => ({ label: String(g.year).slice(2), value: g.growth, color: g.growth < 0 ? RED : TEAL })), { height: 250, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%" });
-    donutChart(q("#ch-sectors"), SECTORS, { height: 230, center: "71.5%", centerSub: "services" });
-    lineChart(q("#ch-prices"), PRICES.map((p) => ({ label: String(p.year), value: p.cpi })), { height: 250, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%", color: RED });
+    const ecH = SHOT === "economy" ? 145 : 210;
+    donutChart(q("#ch-sectors"), SECTORS, { height: ecH, center: "71.5%", centerSub: "services" });
+    hbarChart(q("#ch-exports"), TRADE_2024.topExports.map((t) => ({ label: t.name.replace("Machinery & equipment", "Machinery & equip.").replace("Electrical machinery", "Electrical mach."), value: t.value, color: t.name === "Motor vehicles" ? RED : NAVY })), { height: ecH, padL: 118, vfmt: (v) => "¥" + v.toFixed(1) + "tr" });
+    lineChart(q("#ch-prices"), PRICES.map((p) => ({ label: String(p.year), value: p.cpi })), { height: ecH, yfmt: (v) => v.toFixed(0) + "%", vfmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%", color: RED });
   }
   if (route === "people") {
     pyramidChart(q("#ch-pyramid"), PYRAMID, { height: SHOT === "people" ? 350 : 430 });
@@ -48,7 +49,7 @@ function drawCharts(route) {
   }
   if (route === "regions") {
     hbarChart(q("#ch-regions"), REGIONS.map((r) => ({ label: r.name, value: r.pop, color: r.name === "Kanto" ? RED : NAVY })), { height: 300, vfmt: (v) => v.toFixed(2) + "m" });
-    hbarChart(q("#ch-top10"), [...PREFECTURES].sort((a, b) => b.pop - a.pop).slice(0, 10).map((p) => ({ label: p.name, value: p.pop, color: p.name === "Tokyo" ? RED : NAVY })), { height: 300, vfmt: (v) => v.toFixed(2) + "m" });
+    japanMap(q("#ch-japanmap"), PREFECTURES, MAP_POS, { height: SHOT === "regions" ? 440 : 440 });
     initPrefectureTable();
   }
   if (route === "compare") {
@@ -141,7 +142,11 @@ function initCompare() {
     const a = PREFECTURES.find((p) => p.name === selA.value);
     const b = PREFECTURES.find((p) => p.name === selB.value);
     if (!a || !b) return;
-    versusBars(document.getElementById("ch-compare"), a, b, { height: SHOT === "compare" ? 190 : 228, areaA: prefectureArea(a), areaB: prefectureArea(b) });
+    versusBars(document.getElementById("ch-compare"), a, b, {
+      height: SHOT === "compare" ? 235 : 270,
+      areaA: prefectureArea(a), areaB: prefectureArea(b),
+      shareA: (a.pop / PREF_TOTAL_POP) * 100, shareB: (b.pop / PREF_TOTAL_POP) * 100
+    });
     verdict.textContent = compareVerdict(a, b);
     legA.textContent = a.name;
     legB.textContent = b.name;
@@ -153,7 +158,8 @@ function initCompare() {
       row("Capital", a.capital, b.capital) +
       row("Population (2020 Census)", a.pop.toFixed(3) + "m", b.pop.toFixed(3) + "m") +
       row("Density / km²", a.density.toLocaleString("en-US"), b.density.toLocaleString("en-US")) +
-      row("Land area (km², derived)", Math.round(prefectureArea(a)).toLocaleString("en-US"), Math.round(prefectureArea(b)).toLocaleString("en-US"));
+      row("Land area (km², derived)", Math.round(prefectureArea(a)).toLocaleString("en-US"), Math.round(prefectureArea(b)).toLocaleString("en-US")) +
+      row("Share of Japan's people", ((a.pop / PREF_TOTAL_POP) * 100).toFixed(2) + "%", ((b.pop / PREF_TOTAL_POP) * 100).toFixed(2) + "%");
   }
 
   selA.addEventListener("change", render);
@@ -163,6 +169,14 @@ function initCompare() {
     selA.value = selB.value;
     selB.value = v;
     render();
+  });
+  // Quick picks: one click sets both selectors and redraws everything.
+  document.querySelectorAll(".quick-picks button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selA.value = btn.dataset.a;
+      selB.value = btn.dataset.b;
+      render();
+    });
   });
   render();
 }
