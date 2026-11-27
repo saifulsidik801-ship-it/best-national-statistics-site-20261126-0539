@@ -274,4 +274,66 @@ export function hbarChart(canvas, rows, opts) {
   });
 }
 
+// Compare tool: two prefectures, three metrics, two bars per metric.
+// Linear scale, honest and dramatic — when one side is 100x the other its
+// bar is a sliver, and the value label next to it carries the truth.
+export function versusBars(canvas, a, b, opts) {
+  const { ctx, w, h } = setup(canvas, opts.height || 228);
+  const groups = [
+    { label: "Population", av: a.pop, bv: b.pop, fmt: (v) => v.toFixed(3) + "m" },
+    { label: "Density — people / km²", av: a.density, bv: b.density, fmt: (v) => v.toLocaleString("en-US") },
+    { label: "Land area — km² (derived)", av: opts.areaA, bv: opts.areaB, fmt: (v) => Math.round(v).toLocaleString("en-US") }
+  ];
+  const padL = 14, padR = 14, padT = 6;
+  const boxW = w - padL - padR;
+  const groupH = (h - padT - 6) / groups.length;
+  const barH = 17, gap = 5;
+  ctx.font = "600 12px system-ui, sans-serif";
+  groups.forEach((g, i) => {
+    const y0 = padT + i * groupH;
+    const max = Math.max(g.av, g.bv);
+    // metric label with both values
+    ctx.fillStyle = INK;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(g.label, padL, y0 + 13);
+    ctx.fillStyle = MUTED;
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(g.fmt(g.av) + "  vs  " + g.fmt(g.bv), padL + boxW, y0 + 13);
+    ctx.font = "600 12px system-ui, sans-serif";
+    // A bar (vermilion) then B bar (navy)
+    const yA = y0 + 20, yB = yA + barH + gap;
+    const wA = Math.max(4, (boxW * g.av) / max);
+    const wB = Math.max(4, (boxW * g.bv) / max);
+    ctx.fillStyle = RED;
+    ctx.beginPath();
+    ctx.roundRect(padL, yA, wA, barH, [0, 3, 3, 0]);
+    ctx.fill();
+    ctx.fillStyle = NAVY;
+    ctx.beginPath();
+    ctx.roundRect(padL, yB, wB, barH, [0, 3, 3, 0]);
+    ctx.fill();
+    // value labels just past each bar (inside if the bar is long enough)
+    ctx.font = "600 11.5px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    const lab = (val, bw, y) => {
+      const txt = g.fmt(val);
+      const tw = ctx.measureText(txt).width;
+      if (bw > tw + 16) {
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "right";
+        ctx.fillText(txt, padL + bw - 8, y + barH / 2);
+      } else {
+        ctx.fillStyle = INK;
+        ctx.textAlign = "left";
+        ctx.fillText(txt, padL + bw + 6, y + barH / 2);
+      }
+    };
+    lab(g.av, wA, yA);
+    lab(g.bv, wB, yB);
+    ctx.font = "600 12px system-ui, sans-serif";
+  });
+}
+
 export { INK, MUTED, RED, NAVY, TEAL, GOLD, LIGHT_RED, LIGHT_NAVY };

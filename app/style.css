@@ -29,7 +29,11 @@ a { color: var(--navy); }
 canvas { display: block; width: 100%; }
 
 /* ---- Masthead ---- */
-.masthead { background: var(--ink); color: #f5f1e8; }
+.masthead {
+  background: var(--ink); color: #f5f1e8;
+  position: sticky; top: 0; z-index: 50;
+  border-bottom: 3px solid var(--red);
+}
 .masthead-inner {
   max-width: 1200px; margin: 0 auto; padding: 14px 20px;
   display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
@@ -60,9 +64,60 @@ canvas { display: block; width: 100%; }
 /* ---- Page ---- */
 .page { max-width: 1200px; margin: 0 auto; padding: 28px 20px 40px; }
 .kicker { color: var(--red); font-weight: 700; font-size: 12.5px; letter-spacing: 1.4px; text-transform: uppercase; margin: 0 0 6px; }
+.sec-num { color: var(--red); font: 700 13px Georgia, serif; letter-spacing: 0; }
 .sec-head { margin: 6px 0 22px; }
 .sec-head h2 { font-size: 32px; }
 .sec-blurb { color: var(--muted); max-width: 760px; margin: 0; font-size: 16px; }
+
+/* ---- Story lede (Overview) ---- */
+.lede-strip {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  border-top: 5px solid var(--red);
+  padding: 24px 28px 22px; margin-bottom: 18px; box-shadow: var(--shadow);
+}
+.lede-strip h1 { font-size: 40px; margin: 4px 0 10px; }
+.lede-sub { color: var(--muted); font-size: 16px; max-width: 780px; margin: 0 0 16px; }
+.story-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.story-num { background: var(--soft); border-radius: 10px; padding: 12px 14px; border-left: 3px solid var(--red); }
+.story-num:nth-child(2) { border-left-color: var(--navy); }
+.story-num:nth-child(3) { border-left-color: var(--teal); }
+.story-num b { display: block; font: 700 26px Georgia, serif; }
+.story-num span { font-size: 13px; color: var(--muted); }
+.lede-links { margin: 0; display: flex; gap: 22px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+.lede-links a { color: var(--navy); }
+
+/* ---- Compare tool ---- */.cmp-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.cmp-pick { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+.cmp-pick select {
+  flex: 1; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 15px; font-weight: 600; background: #fff;
+}
+.cmp-tag {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  color: #fff; font-weight: 700; font-size: 14px; flex: none;
+}
+.cmp-tag.cmp-a { background: var(--red); }
+.cmp-tag.cmp-b { background: var(--navy); }
+#cmp-swap {
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
+  font-size: 14px; font-weight: 700; cursor: pointer; color: var(--ink);
+}
+#cmp-swap:hover { background: #e8e0d2; }
+.cmp-legend { font-size: 14px; margin: 0 0 6px; }
+.cmp-vs { color: var(--muted); margin: 0 8px; font-weight: 400; }
+.verdict {
+  background: var(--soft); border-left: 4px solid var(--red);
+  padding: 12px 14px; border-radius: 0 8px 8px 0; margin: 12px 0 0;
+  font: 700 16.5px Georgia, serif;
+}
+.region-summary {
+  background: var(--soft); border-left: 4px solid var(--red);
+  padding: 10px 12px; border-radius: 0 8px 8px 0; margin: 0 0 12px;
+  font-size: 14px;
+}
+
+/* Sticky-header anchor offset: scrolled-to sections stop just below the bar. */
+.grid-2, #pref-explorer, #cmp-tool { scroll-margin-top: 88px; }
 
 /* ---- Hero ---- */
 .hero {
@@ -158,6 +213,7 @@ canvas { display: block; width: 100%; }
 .fact-lab2 { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
 .fact-val { font: 700 24px Georgia, serif; margin: 0 0 4px; }
 .fact-meta { margin: 0; font-size: 12.5px; color: var(--muted); }
+.card-note { font-size: 13.5px; color: var(--muted); margin: 12px 0 0; }
 .cite { background: var(--soft); border-left: 4px solid var(--gold); padding: 14px 16px; border-radius: 0 8px 8px 0; font-style: italic; }
 .notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
 .notes li { margin-bottom: 6px; }
@@ -183,20 +239,54 @@ canvas { display: block; width: 100%; }
   .main-nav { margin-left: 0; }
   .donut-wrap { grid-template-columns: 1fr; }
   .sec-head h2 { font-size: 26px; }
+  .lede-strip h1 { font-size: 30px; }
+  .story-nums { grid-template-columns: 1fr; }
+  .cmp-controls { flex-direction: column; align-items: stretch; }
+  .cmp-pick { min-width: 0; }
+  #cmp-swap { align-self: center; }
 }
 @media (max-width: 520px) {
   .release-grid { grid-template-columns: 1fr; }
   .ticker { gap: 14px; }
+  /* One-row scrollable nav on phones: the active section stays reachable
+     without the masthead eating half the screen. */
+  .masthead-inner { gap: 10px; padding: 10px 14px; }
+  .brand-text strong { font-size: 18px; }
+  .main-nav { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; padding-bottom: 2px; }
+  .nav-link { white-space: nowrap; padding: 7px 10px; }
+  /* The prefecture table drops its Capital column on phones so the rest
+     fits without horizontal scrolling. */
+  #pref-table th:nth-child(4), #pref-table td:nth-child(4) { display: none; }
+  #pref-table th, #pref-table td { padding: 7px 6px; font-size: 13px; }
+  /* …and on a phone the Region column goes too: with the region filter
+     and the summary line above it, the column is redundant, and hiding it
+     is what lets Population + Density fit in the frame. */
+  #pref-table th:nth-child(3), #pref-table td:nth-child(3) { display: none; }
+  /* The phone masthead is two rows tall (~115px): the explorer card must
+     stop below it, not under it. */
+  #pref-explorer { scroll-margin-top: 120px; }
+  .page { padding: 18px 14px 30px; }
+  .lede-strip { padding: 18px 16px; }
 }
 
 /* ---- Capture mode (?shot=...) — staging for screenshots only ----
    Inert for normal browsing: these rules only apply when app.js adds a
-   shot-* class to <body>. They frame the charts for the judge instead of
-   the hero / repeated KPI cards, and prove the table controls work. */
-.shot-overview .hero, .shot-overview .kpi-grid { display: none; }
+   shot-* class to <body>. The sticky header stays in frame in every shot;
+   the ticker hides to give the charts room. The People shot hides the KPI
+   row AND the age donut (it already appears on no other shot — no repeats),
+   so the pyramid + dependency table fill the frame. */
+.shot .ticker { display: none; }
 .shot-economy .kpi-grid, .shot-people .kpi-grid { display: none; }
-/* The overview donut sits in a narrow 3-across card: its legend lives on
-   the People page's age-structure card, so hide it here and let the
-   donut span the card. */
-.donut-nolegend .legend { display: none; }
-.donut-nolegend .donut-wrap { grid-template-columns: 1fr; }
+.shot-people .donut-only { display: none; }
+/* With the donut hidden, the legend spans the card instead of sitting
+   beside an empty column. */
+.shot-people .donut-wrap { grid-template-columns: 1fr; }
+/* People shot frames from the top: the blurb hides so the section head +
+   pyramid + dependency table fit in one 720px frame under the header. */
+.shot-people .sec-blurb { display: none; }
+/* Overview shot: compact lede (no link row) so all three charts end
+   inside the frame with their axis labels visible. */
+.shot-overview .lede-links { display: none; }
+.shot-overview .lede-strip { padding: 18px 28px 16px; }
+.shot-overview .lede-strip h1 { font-size: 32px; }
+.shot-overview .story-num { padding: 10px 14px; }

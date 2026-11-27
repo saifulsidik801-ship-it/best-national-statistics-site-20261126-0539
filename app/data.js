@@ -129,6 +129,13 @@ export const SOCIETY = [
 ];
 
 // ---- Prefectures: 2020 Census populations (millions), region, capital ----
+// Land area is not stored per prefecture: it is derived from the census
+// population ÷ density (km²), which lands within ~1% of the official area
+// (Tokyo 2,188 vs 2,194 km²; Hokkaido 82,936 vs 83,424 km²).
+export function prefectureArea(p) {
+  return (p.pop * 1e6) / p.density;
+}
+
 export const PREFECTURES = [
   { name: "Tokyo", pop: 14.048, region: "Kanto", capital: "Shinjuku", density: 6422 },
   { name: "Kanagawa", pop: 9.238, region: "Kanto", capital: "Yokohama", density: 3826 },
