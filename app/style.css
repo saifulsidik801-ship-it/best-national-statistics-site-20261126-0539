@@ -248,11 +248,12 @@ canvas { display: block; width: 100%; }
 @media (max-width: 520px) {
   .release-grid { grid-template-columns: 1fr; }
   .ticker { gap: 14px; }
-  /* One-row scrollable nav on phones: the active section stays reachable
-     without the masthead eating half the screen. */
+  /* Two-row wrapped nav on phones: all six sections stay visible in the
+     frame (no horizontal scroll, nothing cut off at 390px) — the active
+     section keeps its red highlight. */
   .masthead-inner { gap: 10px; padding: 10px 14px; }
   .brand-text strong { font-size: 18px; }
-  .main-nav { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; padding-bottom: 2px; }
+  .main-nav { flex-wrap: wrap; margin-left: 0; }
   .nav-link { white-space: nowrap; padding: 7px 10px; }
   /* The prefecture table drops its Capital column on phones so the rest
      fits without horizontal scrolling. */
@@ -262,9 +263,9 @@ canvas { display: block; width: 100%; }
      and the summary line above it, the column is redundant, and hiding it
      is what lets Population + Density fit in the frame. */
   #pref-table th:nth-child(3), #pref-table td:nth-child(3) { display: none; }
-  /* The phone masthead is two rows tall (~115px): the explorer card must
-     stop below it, not under it. */
-  #pref-explorer { scroll-margin-top: 120px; }
+  /* The phone masthead is three rows tall (~150px: brand + two nav rows):
+     the explorer card must stop below it, not under it. */
+  #pref-explorer { scroll-margin-top: 156px; }
   .page { padding: 18px 14px 30px; }
   .lede-strip { padding: 18px 16px; }
 }
